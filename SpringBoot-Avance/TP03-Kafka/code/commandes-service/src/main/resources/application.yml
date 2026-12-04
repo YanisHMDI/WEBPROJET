@@ -1,0 +1,15 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: commandes-service
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # l'objet Java est envoyé en JSON
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      properties:
+        # pas d'en-tête avec le nom de la classe Java : les consommateurs ont leurs propres classes
+        spring.json.add.type.headers: false
