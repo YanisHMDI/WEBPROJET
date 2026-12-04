@@ -1,0 +1,46 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: service-commande
+service-client:
+  url: http://localhost:8081
+
+# Section 10 : les trois mécanismes combinés
+resilience4j:
+  # Ordre des mécanismes (plus petit = plus à l'extérieur) : CircuitBreaker( Retry( appel ) ).
+  # Par défaut c'est Retry( CircuitBreaker( appel ) ) : le fallback du Circuit Breaker « avale »
+  # l'erreur avant que Retry la voie, et Retry ne réessaie jamais (observé, voir REPONSES.md).
+  circuitbreaker.circuit-breaker-aspect-order: 1
+  retry.retry-aspect-order: 2
+  retry:
+    instances:
+      clientService:
+        max-attempts: 3          # 1 appel + 2 nouvelles tentatives
+        wait-duration: 1s
+  circuitbreaker:
+    instances:
+      clientService:
+        sliding-window-size: 5                       # on juge sur les 5 derniers appels
+        failure-rate-threshold: 50                   # ≥ 50 % d'échecs → OPEN
+        wait-duration-in-open-state: 10s             # OPEN pendant 10 s, puis HALF_OPEN
+        permitted-number-of-calls-in-half-open-state: 2
+        register-health-indicator: true
+  timelimiter:
+    instances:
+      clientService:
+        timeout-duration: 2s
+        cancel-running-future: true
+
+# états visibles sur /actuator/health et /actuator/circuitbreakers
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,circuitbreakers,circuitbreakerevents,retries,retryevents,timelimiters
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
