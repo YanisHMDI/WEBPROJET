@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(titre)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titre} + ' - Contacts'">Contacts</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+
+<!-- Barre de navigation commune, incluse dans chaque page avec th:replace -->
+<nav class="navbar" th:fragment="navbar">
+    <a class="marque" th:href="@{/}">Gestion de contacts</a>
+    <div class="menu" tabindex="0">
+        <span>Contacts ▾</span>
+        <div class="sous-menu">
+            <a th:href="@{/contacts}">Liste des contacts</a>
+            <a th:href="@{/ajout}">Ajouter un contact</a>
+            <a th:href="@{/delete}">Supprimer un contact</a>
+            <a th:href="@{/contacts/mal-notes}">Contacts mal notés</a>
+            <a th:href="@{/contacts/note}">Recherche par note</a>
+            <a th:href="@{/contacts/proprietaire}">Propriétaire d'un contact</a>
+        </div>
+    </div>
+    <div class="menu" tabindex="0">
+        <span>Personnes ▾</span>
+        <div class="sous-menu">
+            <a th:href="@{/personnes}">Liste des personnes</a>
+            <a th:href="@{/personnes/ajout}">Ajouter une personne</a>
+            <a th:href="@{/personnes/sans-contact}">Personnes sans contact</a>
+            <a th:href="@{/personnes/meilleure-moyenne}">Meilleure moyenne</a>
+        </div>
+    </div>
+</nav>
+
+<!-- Messages envoyés après une redirection (attributs flash) -->
+<div th:fragment="messages">
+    <div class="alerte ok" th:if="${message}" th:text="${message}"></div>
+    <div class="alerte erreur" th:if="${erreur}" th:text="${erreur}"></div>
+</div>
+
+<!-- Informations d'une personne et liste de ses contacts -->
+<div th:fragment="personne-detail" class="carte">
+    <p><strong>Id :</strong> <span th:text="${personne.id}"></span></p>
+    <p><strong>Nom :</strong> <span th:text="${personne.nom}"></span></p>
+    <p><strong>Prénom :</strong> <span th:text="${personne.prenom}"></span></p>
+    <p><strong>Adresse :</strong> <span th:text="${personne.adresse}"></span></p>
+    <h3 th:text="'Ses contacts (' + ${#lists.size(personne.contacts)} + ')'">Ses contacts</h3>
+    <ul>
+        <li th:each="c : ${personne.contacts}" th:text="${c.nom + ' — ' + c.email + ' — note ' + c.note}"></li>
+        <li class="vide" th:if="${#lists.isEmpty(personne.contacts)}">Aucun contact.</li>
+    </ul>
+    <a th:href="@{/personnes/modifier(id=${personne.id})}">Modifier cette personne</a>
+</div>
+
+</body>
+</html>

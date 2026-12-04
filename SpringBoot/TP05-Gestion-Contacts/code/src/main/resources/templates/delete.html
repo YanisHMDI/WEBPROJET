@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Supprimer un contact')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+<main>
+    <h1>Supprimer un contact</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+    <form class="carte" th:action="@{/deleteSave}" method="post">
+        <label for="email">Email du contact</label>
+        <input id="email" type="email" name="email" placeholder="Email" required>
+        <p><input type="submit" value="Envoyer"></p>
+    </form>
+</main>
+</body>
+</html>

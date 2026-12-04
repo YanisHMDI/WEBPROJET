@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${modification} ? 'Modifier un contact' : 'Ajouter un contact')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+<main>
+    <h1 th:text="${modification} ? 'Modifier un contact' : 'Ajouter un contact'">Ajouter un contact</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <p th:if="${#lists.isEmpty(personnes)}" class="alerte erreur">
+        Ajoutez d'abord une <a th:href="@{/personnes/ajout}">personne</a> : chaque contact appartient à une personne.
+    </p>
+
+    <form class="carte" th:action="@{/save}" method="post">
+        <input type="hidden" name="modification" th:value="${modification}">
+        <label for="email">Email</label>
+        <!-- l'e-mail est la clé primaire : on ne le modifie pas -->
+        <input id="email" type="email" name="email" placeholder="Entrez son email"
+               th:value="${contact.email}" th:readonly="${modification}" required>
+        <label for="nom">Nom</label>
+        <input id="nom" type="text" name="nom" placeholder="Entrez son nom" th:value="${contact.nom}" required>
+        <label for="note">Note (sur 20)</label>
+        <input id="note" type="number" name="note" min="0" max="20" placeholder="Entrez sa note"
+               th:value="${modification} ? ${contact.note} : ''" required>
+        <label for="personneId">Personne</label>
+        <select id="personneId" name="personneId" required>
+            <option th:each="p : ${personnes}" th:value="${p.id}" th:text="${p.prenom + ' ' + p.nom}"
+                    th:selected="${contact.personne != null and contact.personne.id == p.id}"></option>
+        </select>
+        <p><input type="submit" value="Envoyer"></p>
+    </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Meilleure moyenne')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+<main>
+    <h1>Personne ayant la meilleure moyenne de notes</h1>
+    <p class="vide" th:if="${#lists.isEmpty(meilleures)}">Aucune personne n'a de contact.</p>
+    <div class="carte" th:each="m : ${meilleures}">
+        <h2 th:text="${m.personne.prenom + ' ' + m.personne.nom}"></h2>
+        <p>Moyenne des notes de ses contacts :
+            <strong th:text="${#numbers.formatDecimal(m.moyenne, 1, 2)} + ' / 20'"></strong></p>
+        <a th:href="@{/personnes/{id}(id=${m.personne.id})}">Voir ses contacts</a>
+    </div>
+
+    <h2>Classement complet</h2>
+    <table>
+        <tr><th>Personne</th><th>Moyenne</th></tr>
+        <tr th:each="m : ${moyennes}">
+            <td th:text="${m.personne.prenom + ' ' + m.personne.nom}"></td>
+            <td th:text="${#numbers.formatDecimal(m.moyenne, 1, 2)}"></td>
+        </tr>
+    </table>
+</main>
+</body>
+</html>

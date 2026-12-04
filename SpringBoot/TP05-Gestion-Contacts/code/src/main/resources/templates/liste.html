@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${titre})}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+<main>
+    <h1 th:text="${titre}">Liste des contacts</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <form class="recherche" th:if="${seuil != null}" th:action="@{/contacts/mal-notes}" method="get">
+        <label for="seuil">Note strictement inférieure à</label>
+        <input id="seuil" type="number" name="seuil" min="0" max="21" th:value="${seuil}">
+        <button type="submit">Rechercher</button>
+    </form>
+    <form class="recherche" th:if="${#strings.startsWith(titre, 'Recherche par note') or note != null}"
+          th:action="@{/contacts/note}" method="get">
+        <label for="note">Note exacte</label>
+        <input id="note" type="number" name="note" min="0" max="20" th:value="${note}" required>
+        <button type="submit">Rechercher</button>
+    </form>
+
+    <table>
+        <tr>
+            <th>Email</th>
+            <th>Nom</th>
+            <th>Note</th>
+            <th>Personne</th>
+            <th>Actions</th>
+        </tr>
+        <tr th:each="contact : ${contacts}">
+            <td th:text="${contact.email}"></td>
+            <td th:text="${contact.nom}"></td>
+            <td th:text="${contact.note}"></td>
+            <td><a th:href="@{/personnes/{id}(id=${contact.personne.id})}"
+                   th:text="${contact.personne.prenom + ' ' + contact.personne.nom}"></a></td>
+            <td class="actions">
+                <a th:href="@{/contacts/modifier(email=${contact.email})}">Modifier</a>
+                <form class="en-ligne" th:action="@{/deleteSave}" method="post">
+                    <input type="hidden" name="email" th:value="${contact.email}">
+                    <button class="danger" type="submit">Supprimer</button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(contacts)}">
+            <td class="vide" colspan="5">Aucun contact.</td>
+        </tr>
+    </table>
+</main>
+</body>
+</html>

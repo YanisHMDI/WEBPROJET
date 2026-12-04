@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${titre})}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+<main>
+    <h1 th:text="${titre}">Liste des personnes</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+    <table>
+        <tr>
+            <th>Id</th>
+            <th>Nom</th>
+            <th>Prénom</th>
+            <th>Adresse</th>
+            <th>Contacts</th>
+            <th>Moyenne</th>
+            <th>Actions</th>
+        </tr>
+        <tr th:each="p : ${personnes}">
+            <td th:text="${p.id}"></td>
+            <td><a th:href="@{/personnes/{id}(id=${p.id})}" th:text="${p.nom}"></a></td>
+            <td th:text="${p.prenom}"></td>
+            <td th:text="${p.adresse}"></td>
+            <td th:text="${#lists.size(p.contacts)}"></td>
+            <td th:text="${#lists.isEmpty(p.contacts)} ? '—' : ${#numbers.formatDecimal(p.moyenneDesNotes(), 1, 2)}"></td>
+            <td class="actions">
+                <a th:href="@{/personnes/modifier(id=${p.id})}">Modifier</a>
+                <form class="en-ligne" th:action="@{/personnes/supprimer}" method="post"
+                      onsubmit="return confirm('Supprimer cette personne et tous ses contacts ?')">
+                    <input type="hidden" name="id" th:value="${p.id}">
+                    <button class="danger" type="submit">Supprimer</button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(personnes)}">
+            <td class="vide" colspan="7">Aucune personne.</td>
+        </tr>
+    </table>
+</main>
+</body>
+</html>

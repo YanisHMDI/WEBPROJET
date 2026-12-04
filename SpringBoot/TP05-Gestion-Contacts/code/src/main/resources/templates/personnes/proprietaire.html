@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Propriétaire d’un contact')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+<main>
+    <h1>Propriétaire d'un contact</h1>
+    <form class="recherche" th:action="@{/contacts/proprietaire}" method="get">
+        <label for="email">Email du contact</label>
+        <input id="email" type="email" name="email" th:value="${email}" required>
+        <button type="submit">Rechercher</button>
+    </form>
+    <div th:if="${recherche}">
+        <p class="alerte erreur" th:if="${personne == null}" th:text="|Aucun contact avec l’e-mail ${email}|"></p>
+        <div th:if="${personne != null}">
+            <p th:text="'Le contact ' + ${email} + ' appartient à :'"></p>
+            <div th:replace="~{fragments :: personne-detail}"></div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

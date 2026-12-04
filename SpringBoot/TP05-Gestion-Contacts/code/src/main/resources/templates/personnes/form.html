@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${personne.id == null} ? 'Ajouter une personne' : 'Modifier une personne')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+<main>
+    <h1 th:text="${personne.id == null} ? 'Ajouter une personne' : 'Modifier une personne'">Personne</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+    <form class="carte" th:action="@{/personnes/save}" method="post">
+        <input type="hidden" name="id" th:value="${personne.id}">
+        <label for="nom">Nom</label>
+        <input id="nom" name="nom" th:value="${personne.nom}" required>
+        <label for="prenom">Prénom</label>
+        <input id="prenom" name="prenom" th:value="${personne.prenom}">
+        <label for="adresse">Adresse</label>
+        <input id="adresse" name="adresse" th:value="${personne.adresse}">
+        <p><input type="submit" value="Enregistrer"></p>
+    </form>
+</main>
+</body>
+</html>

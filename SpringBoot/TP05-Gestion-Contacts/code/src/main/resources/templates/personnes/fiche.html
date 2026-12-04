@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${personne.prenom + ' ' + personne.nom})}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+<main>
+    <h1 th:text="${personne.prenom + ' ' + personne.nom}">Personne</h1>
+    <div th:replace="~{fragments :: personne-detail}"></div>
+</main>
+</body>
+</html>
