@@ -1,0 +1,58 @@
+# Service « headless » : chaque philosophe a une adresse DNS stable, philosophe-<i>.philosophe
+apiVersion: v1
+kind: Service
+metadata:
+  name: philosophe
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true    # les philosophes doivent pouvoir se joindre pendant le démarrage
+  selector: { app: philosophe }
+  ports:
+    - port: 8080
+---
+# StatefulSet : les pods s'appellent philosophe-0 … philosophe-4 et gardent ce numéro, qui devient leur identifiant
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: philosophe
+spec:
+  serviceName: philosophe
+  replicas: 5                       # = PHILO_NOMBRE (5 par défaut)
+  podManagementPolicy: Parallel     # les 5 démarrent en même temps
+  selector:
+    matchLabels: { app: philosophe }
+  template:
+    metadata:
+      labels: { app: philosophe }
+    spec:
+      containers:
+        - name: philosophe
+          image: philo/philosopher-service
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            # identifiant = numéro du pod (étiquette posée par Kubernetes ≥ 1.28)
+            - name: PHILO_ID
+              valueFrom:
+                fieldRef: { fieldPath: "metadata.labels['apps.kubernetes.io/pod-index']" }
+            - name: PHILO_MODE
+              valueFrom:
+                configMapKeyRef: { name: diner, key: mode }
+            - { name: SERVER_PORT, value: "8080" }
+            - { name: SPRING_KAFKA_BOOTSTRAP_SERVERS, value: "kafka:9092" }
+            - { name: PHILO_SUPERVISEUR, value: "http://superviseur:8080" }
+            - { name: PHILO_ZOOKEEPER, value: "zookeeper:2181" }
+            - name: PHILO_ADRESSES
+              value: "http://philosophe-0.philosophe:8080,http://philosophe-1.philosophe:8080,http://philosophe-2.philosophe:8080,http://philosophe-3.philosophe:8080,http://philosophe-4.philosophe:8080"
+          # mêmes sondes que le moniteur (voir moniteur.yaml)
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            periodSeconds: 5

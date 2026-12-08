@@ -1,0 +1,24 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2933; background: #f5f7fa; }
+main { max-width: 960px; margin: 0 auto; padding: 16px; }
+h2 { font-size: 1.2rem; margin: 24px 0 10px; }
+h2 small { font-size: .85rem; font-weight: 400; color: #616e7c; margin-left: 6px; }
+
+.navbar { display: flex; gap: 12px; align-items: baseline; padding: 14px 16px; background: #1e3a8a; color: #dbeafe; }
+.navbar .marque { color: #fff; font-weight: 700; }
+.infos { color: #3e4c59; }
+
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 6px; overflow: hidden; }
+th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #e4e7eb; }
+th { background: #e0e7ff; }
+.vide { color: #616e7c; font-style: italic; }
+
+/* états : pense (bleu), a faim (orange), mange (vert) */
+.etat { display: inline-block; min-width: 70px; padding: 2px 10px; border-radius: 999px; font-weight: 600; text-align: center;
+        background: #e0e7ff; color: #1e40af; }
+.etat.HUNGRY { background: #ffedd5; color: #9a3412; }
+.etat.EATING { background: #dcfce7; color: #166534; }
+
+.alerte { padding: 10px 14px; border-radius: 6px; margin-bottom: 10px; }
+.alerte.ok { background: #dcfce7; color: #14532d; }
+.alerte.erreur { background: #fee2e2; color: #7f1d1d; font-weight: 600; }

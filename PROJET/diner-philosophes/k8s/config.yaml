@@ -1,0 +1,8 @@
+# La partie jouée par le dîner (mêmes valeurs que MODE et VERROU dans docker-compose.yml)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: diner
+data:
+  mode: JETONS          # GATES (1) | NAIF (2) | PAIRE (3.1 et 3.2) | JETONS (3.3) | ZOOKEEPER (3.4)
+  verrou: "true"        # avec PAIRE : false = partie 3.1, true = partie 3.2

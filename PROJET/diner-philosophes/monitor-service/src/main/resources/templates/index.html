@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <!-- tableau de bord : le navigateur recharge la page chaque seconde -->
+    <meta http-equiv="refresh" content="1">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dîner des philosophes</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<nav class="navbar"><span class="marque">Le dîner des philosophes</span><span>moniteur</span></nav>
+<main>
+    <p class="infos">
+        <strong th:text="${partie}">Partie 1 : philosophes gâtés</strong>
+        · <span th:text="${recus} + ' événements reçus'">0 événements reçus</span>
+        · page rafraîchie chaque seconde
+    </p>
+
+    <h2>Philosophes</h2>
+    <table>
+        <tr>
+            <th>Philosophe</th>
+            <th>État</th>
+            <th>Repas</th>
+            <th>Fourchettes</th>
+            <th>Horloge de Lamport</th>
+        </tr>
+        <tr th:each="p : ${philosophes}">
+            <td th:text="'P' + ${p.id()}">P0</td>
+            <td><span class="etat" th:classappend="${p.etat()}" th:text="${p.libelle()}">pense</span></td>
+            <td th:text="${p.repas()}">0</td>
+            <td th:text="${p.texteFourchettes()}">F0 F1</td>
+            <td th:text="${p.horloge()}">0</td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(philosophes)}">
+            <td class="vide" colspan="5">En attente des premiers événements…</td>
+        </tr>
+    </table>
+
+    <h2>Exclusion mutuelle</h2>
+    <div class="alerte ok" th:if="${nbConflits == 0}">
+        Aucun conflit : aucune fourchette n'a été utilisée par deux philosophes en même temps.
+    </div>
+    <div th:unless="${nbConflits == 0}">
+        <div class="alerte erreur"
+             th:text="${nbConflits} + ' conflit(s) : une fourchette a été utilisée par deux philosophes en même temps.'">
+        </div>
+        <table>
+            <tr>
+                <th>Fourchette</th>
+                <th>Philosophes</th>
+                <th>Horloge</th>
+            </tr>
+            <tr th:each="c : ${conflits}">
+                <td th:text="'F' + ${c.fourchette()}">F1</td>
+                <td th:text="'P' + ${c.premier()} + ' et P' + ${c.second()}">P0 et P1</td>
+                <td th:text="${c.horloge()}">0</td>
+            </tr>
+        </table>
+    </div>
+
+    <h2>Historique <small>40 derniers événements, triés par horloge de Lamport</small></h2>
+    <table>
+        <tr>
+            <th>Horloge</th>
+            <th>Philosophe</th>
+            <th>Événement</th>
+            <th>Fourchettes</th>
+        </tr>
+        <tr th:each="e : ${historique}">
+            <td th:text="${e.horloge()}">1</td>
+            <td th:text="'P' + ${e.philosophe()}">P0</td>
+            <td><span class="etat" th:classappend="${e.type()}" th:text="${e.type()}">HUNGRY</span></td>
+            <td th:text="${e.texteFourchettes()}"></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(historique)}">
+            <td class="vide" colspan="4">Aucun événement.</td>
+        </tr>
+    </table>
+</main>
+</body>
+</html>

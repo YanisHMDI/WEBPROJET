@@ -1,0 +1,45 @@
+# Parties 2, 3.1 et 3.2
+apiVersion: v1
+kind: Service
+metadata:
+  name: superviseur
+spec:
+  selector: { app: superviseur }
+  ports:
+    - port: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: superviseur
+spec:
+  replicas: 1                       # un seul : l'état des fourchettes est en mémoire
+  selector:
+    matchLabels: { app: superviseur }
+  template:
+    metadata:
+      labels: { app: superviseur }
+    spec:
+      containers:
+        - name: superviseur
+          image: philo/supervisor-service
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - { name: SERVER_PORT, value: "8080" }
+            - { name: SUPERVISEUR_FENETRE_MS, value: "5" }
+            - name: SUPERVISEUR_VERROU
+              valueFrom:
+                configMapKeyRef: { name: diner, key: verrou }
+          # mêmes sondes que le moniteur (voir moniteur.yaml)
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            periodSeconds: 5
