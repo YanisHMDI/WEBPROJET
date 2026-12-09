@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" width="420" height="420" font-family="'Avenir Next', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <title>Cinq philosophes autour d'une table, une fourchette entre deux voisins</title>
+  <circle cx="210" cy="210" r="124" fill="#f6e7c9" stroke="#dcb877" stroke-width="4"/>
+  <g fill="#ffffff" stroke="#e7d3a6" stroke-width="2">
+    <circle cx="210.0" cy="124.0" r="20"/>
+    <circle cx="291.8" cy="183.4" r="20"/>
+    <circle cx="260.5" cy="279.6" r="20"/>
+    <circle cx="159.5" cy="279.6" r="20"/>
+    <circle cx="128.2" cy="183.4" r="20"/>
+  </g>
+  <g fill="none" stroke="#efe1c1" stroke-width="2">
+    <circle cx="210.0" cy="124.0" r="12"/>
+    <circle cx="291.8" cy="183.4" r="12"/>
+    <circle cx="260.5" cy="279.6" r="12"/>
+    <circle cx="159.5" cy="279.6" r="12"/>
+    <circle cx="128.2" cy="183.4" r="12"/>
+  </g>
+  <g fill="none" stroke="#1e3a5f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path transform="translate(157.1 137.2) rotate(-36) scale(1.2)" d="M0 20 V-3 M-7 -17 V-8 Q-7 -3 0 -3 Q7 -3 7 -8 V-17 M0 -3 V-17"/>
+    <path transform="translate(262.9 137.2) rotate(36) scale(1.2)" d="M0 20 V-3 M-7 -17 V-8 Q-7 -3 0 -3 Q7 -3 7 -8 V-17 M0 -3 V-17"/>
+    <path transform="translate(295.6 237.8) rotate(108) scale(1.2)" d="M0 20 V-3 M-7 -17 V-8 Q-7 -3 0 -3 Q7 -3 7 -8 V-17 M0 -3 V-17"/>
+    <path transform="translate(210.0 300.0) rotate(180) scale(1.2)" d="M0 20 V-3 M-7 -17 V-8 Q-7 -3 0 -3 Q7 -3 7 -8 V-17 M0 -3 V-17"/>
+    <path transform="translate(124.4 237.8) rotate(252) scale(1.2)" d="M0 20 V-3 M-7 -17 V-8 Q-7 -3 0 -3 Q7 -3 7 -8 V-17 M0 -3 V-17"/>
+  </g>
+  <g fill="#1e3a5f" font-size="19" font-weight="700" text-anchor="middle" dominant-baseline="central">
+    <text x="182.4" y="172.0">F0</text>
+    <text x="237.6" y="172.0">F1</text>
+    <text x="254.7" y="224.5">F2</text>
+    <text x="210.0" y="257.0">F3</text>
+    <text x="165.3" y="224.5">F4</text>
+  </g>
+  <circle cx="210.0" cy="40.0" r="32" fill="#f59e0b" stroke="#ffffff" stroke-width="4"/>
+  <text x="210.0" y="40.0" fill="#1e3a5f" font-size="21" font-weight="700" text-anchor="middle" dominant-baseline="central">P0</text>
+  <circle cx="371.7" cy="157.5" r="32" fill="#f59e0b" stroke="#ffffff" stroke-width="4"/>
+  <text x="371.7" y="157.5" fill="#1e3a5f" font-size="21" font-weight="700" text-anchor="middle" dominant-baseline="central">P1</text>
+  <circle cx="309.9" cy="347.5" r="32" fill="#f59e0b" stroke="#ffffff" stroke-width="4"/>
+  <text x="309.9" y="347.5" fill="#1e3a5f" font-size="21" font-weight="700" text-anchor="middle" dominant-baseline="central">P2</text>
+  <circle cx="110.1" cy="347.5" r="32" fill="#f59e0b" stroke="#ffffff" stroke-width="4"/>
+  <text x="110.1" y="347.5" fill="#1e3a5f" font-size="21" font-weight="700" text-anchor="middle" dominant-baseline="central">P3</text>
+  <circle cx="48.3" cy="157.5" r="32" fill="#f59e0b" stroke="#ffffff" stroke-width="4"/>
+  <text x="48.3" y="157.5" fill="#1e3a5f" font-size="21" font-weight="700" text-anchor="middle" dominant-baseline="central">P4</text>
+</svg>
