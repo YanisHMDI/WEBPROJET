@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: moniteur
+spec:
+  type: NodePort                    # tableau de bord accessible depuis la machine : http://localhost:30080
+  selector: { app: moniteur }
+  ports:
+    - port: 8080
+      nodePort: 30080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: moniteur
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: moniteur }
+  template:
+    metadata:
+      labels: { app: moniteur }
+    spec:
+      containers:
+        - name: moniteur
+          image: philo/service-moniteur
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - { name: SPRING_KAFKA_BOOTSTRAP_SERVERS, value: "kafka:9092" }
+          # supervision et gestion des pannes (sondes Actuator) : Kubernetes laisse 3 min au service pour démarrer
+          # (startup), le redémarre s'il ne répond plus (liveness) et ne le considère prêt qu'une fois démarré (readiness)
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            periodSeconds: 5

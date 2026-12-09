@@ -1,0 +1,17 @@
+# Partie 6 : déploiement Kubernetes
+#   docker compose build          (construit les 3 images philo/… sur la machine)
+#   kubectl apply -k kubernetes   (crée tout dans l'espace de noms « diner »)
+#   tableau de bord : http://localhost:30080   (ou kubectl -n diner port-forward svc/moniteur 8080:8080)
+# Changer de partie : modifier choix-de-la-partie.yaml, puis
+#   kubectl apply -k kubernetes && kubectl -n diner rollout restart statefulset/philosophe
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: diner
+resources:
+  - espace-de-noms.yaml
+  - choix-de-la-partie.yaml
+  - kafka.yaml
+  - zookeeper.yaml
+  - moniteur.yaml
+  - superviseur.yaml
+  - philosophes.yaml

@@ -1,5 +1,5 @@
 **/target/
 logs/
 .pids
-docs/
-k8s/
+documentation/
+kubernetes/

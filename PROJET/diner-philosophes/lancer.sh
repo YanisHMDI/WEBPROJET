@@ -21,16 +21,16 @@ mkdir -p logs
 mvn -B -q package -DskipTests
 docker compose up -d --wait kafka zookeeper
 
-java -jar monitor-service/target/monitor-service.jar > logs/moniteur.log 2>&1 &
+java -jar service-moniteur/target/service-moniteur.jar > logs/moniteur.log 2>&1 &
 echo $! >> .pids
 if [ "$MODE" = NAIF ] || [ "$MODE" = PAIRE ]; then
-  java -jar supervisor-service/target/supervisor-service.jar \
+  java -jar service-superviseur/target/service-superviseur.jar \
     --superviseur.verrou=$VERROU --superviseur.fenetre-ms=5 > logs/superviseur.log 2>&1 &
   echo $! >> .pids
   until curl -sf localhost:8090/actuator/health > /dev/null; do sleep 1; done
 fi
 for i in 0 1 2 3 4; do
-  java -jar philosopher-service/target/philosopher-service.jar \
+  java -jar service-philosophe/target/service-philosophe.jar \
     --philo.id=$i --server.port=$((8100 + i)) --philo.mode=$MODE > logs/philosophe-$i.log 2>&1 &
   echo $! >> .pids
 done
