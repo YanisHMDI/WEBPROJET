@@ -15,7 +15,7 @@ Trois micro-services Spring Boot 3.3 (Java 17), un module Maven chacun, comme da
    │                        └─────────────────────┘
 ┌──┴─────────────────┐
 │ service-philosophe │◄─┐  HTTP entre philosophes : demandes, jetons et
-│  P0 P1 P2 P3 P4    │──┘  libérations (3.3), maître–ouvrier (5)
+│  P0 P1 P2 P3 P4    │──┘  libérations (3.3)
 └──┬──────────────┬──┘
    │              │         ┌───────────┐
    │              └────────►│ ZooKeeper │  verrous (3.4)
@@ -236,14 +236,14 @@ ne gère pas la panne définitive d'un philosophe.
 
 ## 7. Partie 4 : stratégie de test et résultats
 
-`mvn verify` lance **55 tests, tous réussis**. La CI les relance à chaque push.
+`mvn verify` lance **47 tests, tous réussis**. La CI les relance à chaque push.
 
 | Niveau | Outils | Tests |
 |---|---|---|
-| Unitaires | JUnit 5, Mockito, AssertJ | horloge de Lamport ; boucle du philosophe : ordre HUNGRY → prendre → EATING → DONE → rendre, et une erreur n'arrête pas la boucle ; appels au superviseur (Mockito) ; protocole à jetons : diffusion horodatée, ordre de la file, transfert, jeton gardé pendant le repas, doublons, demandes périmées, messages invalides refusés ; tables du superviseur ; moniteur ; graphe |
-| Intégration | `@WebMvcTest`, `@SpringBootTest`, `@EmbeddedKafka`, `TestingServer` (Curator) | API REST du superviseur ; moniteur alimenté par Kafka ; 5 philosophes en HTTP réel (diffusion des demandes, transfert des jetons, coordination) ; ZooKeeper ; maître et ouvriers en HTTP réel |
+| Unitaires | JUnit 5, Mockito, AssertJ | horloge de Lamport ; boucle du philosophe : ordre HUNGRY → prendre → EATING → DONE → rendre, et une erreur n'arrête pas la boucle ; appels au superviseur (Mockito) ; protocole à jetons : diffusion horodatée, ordre de la file, transfert, jeton gardé pendant le repas, doublons, demandes périmées, messages invalides refusés ; tables du superviseur ; moniteur |
+| Intégration | `@WebMvcTest`, `@SpringBootTest`, `@EmbeddedKafka`, `TestingServer` (Curator) | API REST du superviseur ; moniteur alimenté par Kafka ; 5 philosophes en HTTP réel (diffusion des demandes, transfert des jetons, coordination) ; ZooKeeper |
 | Concurrence | threads, `CyclicBarrier`, `@RepeatedTest` | superviseur sans / avec verrou (5 threads × 100 repas) ; 5 philosophes × 200 repas sur un réseau simulé qui livre les messages dans le désordre ; demandes simultanées sur 5 applications |
-| Résilience | retards et pannes injectés | messages retardés de 0 à 30 ms ; philosophe injoignable puis de retour ; philosophe arrêté pendant qu'il tient des verrous ZooKeeper ; ouvrier absent ou trop lent (partie 5) |
+| Résilience | retards et pannes injectés | messages retardés de 0 à 30 ms ; philosophe injoignable puis de retour ; philosophe arrêté pendant qu'il tient des verrous ZooKeeper |
 
 Exécutions réelles avec [lancer.sh](../lancer.sh) : 5 philosophes, 45 s par partie, durées aléatoires de 0,5 à 1 s,
 conflits comptés par le moniteur.
@@ -276,87 +276,7 @@ qu'elle tient sur toutes :
 - Les tests de concurrence dépendent de l'ordonnancement. Ils sont répétés (`@RepeatedTest`), et la fenêtre de
   concurrence est élargie pour que le défaut de la partie 3.1 apparaisse à coup sûr.
 
-## 8. Partie 5 : architecture maître–ouvrier sur un grand graphe
-
-N'importe quel philosophe peut jouer le maître (`POST /maitre/...`) ; les autres philosophes sont ses ouvriers
-(`/ouvrier/...`). C'est l'architecture Master–Worker du sujet. Le graphe est généré à partir d'une graine (n nœuds,
-m arcs, sans boucle), et chaque résultat est comparé au calcul séquentiel (`correct`).
-
-### 8.1 Degré de chaque nœud
-
-- **Partitionnement** : les nœuds sont coupés en k intervalles contigus, un par ouvrier (0 … n/k − 1, etc.).
-- **Données transmises** : chaque ouvrier reçoit son intervalle [début, fin[ et **les arcs qui touchent un de ses
-  nœuds** (`TacheDegres`). Un arc entre deux partitions est envoyé aux deux.
-- **Calcul** : un ouvrier ne compte que les extrémités qui appartiennent à son intervalle. Il renvoie le tableau des
-  degrés de ses nœuds ; le maître le recopie à sa place.
-- **Pas de double comptage** : un arc (u, v) entre deux partitions est vu par les deux ouvriers, mais chacun ne
-  compte que son extrémité : u chez l'un, v chez l'autre. Chaque extrémité est donc comptée une fois, par le seul
-  ouvrier propriétaire du nœud. Les intervalles sont disjoints et le maître ne garde qu'un résultat par intervalle.
-
-### 8.2 Ouvrier indisponible ou en retard
-
-Chaque appel a un délai maximal (`philo.graphe.attente-max-ms`). Si un ouvrier ne répond pas à temps ou renvoie une
-erreur, **sa tâche est relancée** sur l'ouvrier suivant ; si aucun ne répond, le maître la calcule lui-même. Le
-résultat final reste correct pour deux raisons :
-- une tâche ne dépend que de ses données : la relancer donne le même résultat (idempotence) ;
-- le maître ne garde qu'un résultat par tâche, et la réponse tardive d'un ouvrier abandonné n'est jamais lue, car la
-  connexion est coupée au délai. Elle ne peut donc pas être comptée deux fois.
-
-[MaitreOuvrierTest](../service-philosophe/src/test/java/fr/cytech/projet/hamtim/philosophe/graphe/MaitreOuvrierTest.java)
-le vérifie avec un ouvrier absent et un ouvrier qui répond en 3 s pour un délai de 1 s : résultat correct, tâches
-relancées.
-
-### 8.3 Accessibilité
-
-Trouver si t est accessible depuis s : parcours en largeur, **niveau par niveau**.
-- Le maître envoie une fois à chaque ouvrier les **arcs sortants** de ses nœuds ; l'ouvrier les garde sous le
-  numéro du calcul et de la partition.
-- À chaque niveau, le maître découpe la frontière selon le propriétaire de chaque nœud et demande en parallèle à
-  chaque ouvrier les successeurs des nœuds qui sont chez lui. Il marque les nouveaux nœuds visités, qui forment la
-  frontière suivante.
-- On s'arrête quand t est atteint ou que la frontière est vide.
-- Pannes : si un ouvrier ne répond pas à l'envoi de sa partition, elle est confiée à l'ouvrier suivant. S'il tombe
-  pendant le parcours, le maître, qui en a gardé une copie, la traite lui-même jusqu'à la fin. Le résultat reste
-  exact : la réponse d'un ouvrier abandonné n'est jamais lue, et le maître recalcule les mêmes successeurs.
-
-### 8.4 Performances
-
-Mesures obtenues avec [mesurer-graphe.sh](../mesurer-graphe.sh) : P0 joue le maître, les autres philosophes sont ses
-ouvriers, et tout tourne sur la même machine (macOS arm64, 8 cœurs). Chaque point est une mesure unique, après un
-échauffement de la JVM. Le temps séquentiel est celui du même calcul fait par le maître seul, en mémoire.
-
-| Calcul | Nœuds | Arcs | Ouvriers | Distribué (ms) | Séquentiel (ms) | Correct |
-|---|---|---|---|---|---|---|
-| degrés | 100 000 | 500 000 | 1 | 66 | 1 | oui |
-| degrés | 100 000 | 500 000 | 2 | 65 | 1 | oui |
-| degrés | 100 000 | 500 000 | 4 | 82 | 1 | oui |
-| degrés | 1 000 000 | 5 000 000 | 1 | 567 | 12 | oui |
-| degrés | 1 000 000 | 5 000 000 | 2 | 542 | 14 | oui |
-| degrés | 1 000 000 | 5 000 000 | 4 | 967 | 15 | oui |
-| accessibilité | 1 000 000 | 2 000 000 | 1 | 850 | 52 | oui |
-| accessibilité | 1 000 000 | 2 000 000 | 2 | 506 | 40 | oui |
-| accessibilité | 1 000 000 | 2 000 000 | 4 | 662 | 44 | oui |
-
-Analyse :
-- **Le calcul distribué est beaucoup plus lent que le calcul séquentiel** : 40 à 65 fois pour les degrés et 13 à
-  16 fois pour l'accessibilité, sur 1 million de nœuds. Calculer les degrés coûte une opération par arc : 12 ms pour
-  5 millions d'arcs. Le temps distribué est presque entièrement de la communication : découpage par le maître,
-  conversion des arcs en JSON (plusieurs dizaines de Mo), transfert HTTP, relecture chez l'ouvrier. C'est la loi
-  d'Amdahl : la partie séquentielle (préparer et transmettre les données) domine, et paralléliser le reste ne
-  rapporte presque rien.
-- **Ajouter des ouvriers n'aide pas, et peut nuire.** Pour les degrés, un arc entre deux partitions est envoyé deux
-  fois. Sur un graphe aléatoire, c'est le cas d'une proportion 1 − 1/k des arcs : avec 4 ouvriers, il faut
-  transmettre environ 1,75 fois plus de données qu'avec 1 (967 ms contre 567 ms). De plus, les ouvriers partagent ici
-  les mêmes 8 cœurs : ils n'apportent pas de puissance de calcul supplémentaire.
-- **Accessibilité** : passer de 1 à 2 ouvriers accélère l'envoi des partitions, fait en parallèle (850 ms puis
-  506 ms). Avec 4 ouvriers, chaque niveau du parcours demande plus d'allers-retours, et la synchronisation niveau par
-  niveau (un aller-retour par niveau et par ouvrier) l'emporte (662 ms).
-- **Quand la distribution est-elle utile ?** Quand le calcul par nœud est coûteux par rapport au volume de données à
-  transférer, quand le graphe ne tient pas dans la mémoire d'une seule machine, ou quand les données sont déjà
-  réparties sur les ouvriers et qu'on ne transfère que les résultats. Dans ces cas, le partitionnement et la relance
-  des tâches décrits plus haut restent valables.
-
-## 9. Partie 6 : DevOps
+## 8. Partie 6 : DevOps
 
 | Besoin | Mise en œuvre |
 |---|---|
@@ -366,23 +286,22 @@ Analyse :
 | CI/CD (GitHub Actions) | à chaque push ou pull request : `mvn verify` et rapports de test ; construction des 3 images, déploiement sur un cluster Kubernetes de test (kind), vérification que le dîner tourne sans conflit |
 | Supervision | tableau de bord du moniteur (états, conflits, historique) ; Actuator `/actuator/health`, utilisé par les sondes de Kubernetes |
 | Journalisation | journaux sur la sortie standard, horodatés à la milliseconde : `logs/` avec `lancer.sh`, `docker compose logs`, `kubectl logs` ; chaque philosophe trace ses états, et le moniteur trace les conflits |
-| Gestion des pannes | `restart: on-failure` (Compose) ; sondes Kubernetes *startup*, *liveness* (redémarrage d'un service bloqué) et *readiness* ; retransmission des messages (Resilience4j) ; événements conservés par Kafka et relus par le moniteur ; verrous éphémères (ZooKeeper) ; relance des tâches (maître–ouvrier) |
+| Gestion des pannes | `restart: on-failure` (Compose) ; sondes Kubernetes *startup*, *liveness* (redémarrage d'un service bloqué) et *readiness* ; retransmission des messages (Resilience4j) ; événements conservés par Kafka et relus par le moniteur ; verrous éphémères (ZooKeeper) |
 
-## 10. Difficultés rencontrées et solutions
+## 9. Difficultés rencontrées et solutions
 
 | Difficulté | Solution |
 |---|---|
 | Le moniteur signalait des conflits qui n'existaient pas : l'EATING d'un philosophe arrivait avant le DONE du précédent | publication synchrone, une seule partition, DONE publié avant de rendre les fourchettes (section 2) |
 | Avec les retransmissions, un jeton pouvait arriver deux fois et exister en double | numéro de version sur chaque jeton ; une version déjà vue est ignorée |
 | Une demande retardée pouvait arriver après sa libération et rester dans la file pour toujours, ce qui bloquait le jeton | mémoriser la dernière demande libérée de chaque philosophe et ignorer les demandes plus anciennes |
-| Partie 5 : un ouvrier qui remplace un ouvrier en panne peut recevoir deux partitions du même calcul, et la seconde écrasait la première | partitions rangées par (calcul, numéro de partition) |
 | Le défaut de la partie 3.1 est trop rare pour être vu à coup sûr | pause réglable entre « vérifier » et « réserver » (`superviseur.fenetre-ms`) |
 | Un verrou Curator doit être rendu par le thread qui l'a pris | `prendre()` et `rendre()` sont appelés par le thread du philosophe |
 | Tester 5 philosophes ensemble sans Docker | 5 contextes Spring Boot dans la même JVM (`SpringApplicationBuilder`, ports distincts) et Kafka embarqué |
 | Docker Compose construisait en parallèle la même image pour les 5 philosophes, et les constructions entraient en conflit | seul `philosophe-0` construit l'image, les quatre autres la réutilisent |
 | Risque sur une machine lente (2 cœurs dans la CI) : 7 JVM qui démarrent ensemble peuvent dépasser le délai de la sonde *liveness*, et Kubernetes les redémarrerait en boucle | sonde *startup* : 3 min pour démarrer avant que les autres sondes ne s'appliquent |
 
-## 11. Limites
+## 10. Limites
 
 - Le nombre de philosophes et leurs adresses sont fixés à l'avance ; il n'y a pas d'arrivée ni de départ en cours de
   route.

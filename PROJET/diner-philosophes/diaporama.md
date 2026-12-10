@@ -492,7 +492,7 @@ deuxVerrous.acquire();      // attend d'avoir les deux verrous
 
 # Comment on sait que ça marche
 
-**55 tests automatiques**, tous réussis :
+**47 tests automatiques**, tous réussis :
 
 | Type | Ce qu'on vérifie |
 |---|---|
@@ -509,26 +509,6 @@ deuxVerrous.acquire();      // attend d'avoir les deux verrous
 
 ---
 
-<!-- _header: Partie 5 · Maître–ouvrier -->
-
-# Un maître et des ouvriers
-
-Sur un très grand graphe, le **maître** découpe le travail en morceaux et chaque **ouvrier** (un autre philosophe) calcule le sien.
-
-```java
-for (int essai = 0; essai < choisis.size(); essai++) {  // ouvrier après ouvrier
-    String ouvrier = choisis.get((numero + essai) % choisis.size());
-    try { … return resultat; }           // il calcule et répond
-    catch (RestClientException e) { … }  // pas de réponse à temps
-    relances.incrementAndGet();          // on essaie le suivant
-}
-return tache.calculer();                 // personne : le maître le fait
-```
-
-> **Surprise** : c'est 40 à 65 fois **plus lent** que tout calculer sur un seul ordinateur, car envoyer les données coûte bien plus cher que le calcul.
-
----
-
 <!-- _class: etapes -->
 <!-- _header: Partie 6 · DevOps -->
 
@@ -536,7 +516,7 @@ return tache.calculer();                 // personne : le maître le fait
 
 À chaque **git push**, GitHub Actions enchaîne tout seul :
 
-1. **Tests** Les 55 tests tournent.
+1. **Tests** Les 47 tests tournent.
 2. **Images** 3 images Docker sont construites.
 3. **Kubernetes** Le dîner est déployé.
 4. **Vérification** Le moniteur doit compter « 0 conflit ».
@@ -545,7 +525,7 @@ return tache.calculer();                 // personne : le maître le fait
 - **Kafka** : les philosophes envoient leurs événements au moniteur sans l'attendre
 - **Kubernetes** : lance, numérote (philosophe-0 … philosophe-4) et redémarre les services
 - **Supervision** : tableau de bord, sondes de santé, journaux de chaque service
-- **Pannes** : messages renvoyés, tâches relancées, événements gardés par Kafka
+- **Pannes** : messages renvoyés, événements gardés par Kafka, verrous libérés par ZooKeeper
 
 ---
 
@@ -558,9 +538,7 @@ return tache.calculer();                 // personne : le maître le fait
 ./lancer.sh 3.3
 # 2. Voir les jetons et la file d'attente de P0
 curl localhost:8100/jetons/etat
-# 3. Lancer un calcul maître–ouvrier sur un grand graphe
-curl -X POST "localhost:8100/maitre/degres?noeuds=100000&arcs=500000&ouvriers=4"
-# 4. Tout arrêter
+# 3. Tout arrêter
 ./arreter.sh
 ```
 
@@ -576,7 +554,7 @@ curl -X POST "localhost:8100/maitre/degres?noeuds=100000&arcs=500000&ouvriers=4"
 # Merci !
 
 - **6 façons** de faire manger les philosophes, de l'arbitre naïf à ZooKeeper
-- Le moniteur et **55 tests** montrent les conflits… et leur absence
+- Le moniteur et **47 tests** montrent les conflits… et leur absence
 - Limites : un jeton est perdu si son philosophe plante ; un seul serveur Kafka et ZooKeeper
 
 ## Des questions ?

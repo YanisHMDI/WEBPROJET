@@ -7,7 +7,7 @@ Spring Boot 3.3, Java 17. Le sujet est dans [sujet.pdf](sujet.pdf) ; le rapport 
 |---|---|---|
 | `service-moniteur` | reçoit les événements HUNGRY / EATING / DONE (Kafka), reconstruit l'historique avec les horloges de Lamport, détecte les conflits, tableau de bord | 8080 |
 | `service-superviseur` | superviseur naïf (partie 2) et superviseur « deux fourchettes à la fois » sans / avec verrou (3.1 / 3.2) | 8090 |
-| `service-philosophe` | un philosophe (5 instances) : boucle penser → avoir faim → manger, protocole à jetons (3.3), verrous ZooKeeper (3.4), maître–ouvrier (5) | 8100 à 8104 |
+| `service-philosophe` | un philosophe (5 instances) : boucle penser → avoir faim → manger, protocole à jetons (3.3), verrous ZooKeeper (3.4) | 8100 à 8104 |
 
 Le mode d'un philosophe (`philo.mode`) choisit la partie : `GATES` (1), `NAIF` (2), `PAIRE` (3.1 et 3.2), `JETONS` (3.3), `ZOOKEEPER` (3.4).
 
@@ -17,18 +17,16 @@ Le mode d'un philosophe (`philo.mode`) choisit la partie : `GATES` (1), `NAIF` (
 diner-philosophes/
 ├── service-moniteur/      le moniteur et son tableau de bord
 ├── service-superviseur/   le superviseur des fourchettes (parties 2, 3.1, 3.2)
-├── service-philosophe/    le philosophe (parties 1 à 3 et 5)
+├── service-philosophe/    le philosophe (parties 1 à 3)
 │   └── src/main/java/fr/cytech/projet/hamtim/philosophe/
 │       ├── jetons/        protocole à jetons (3.3)
-│       ├── zookeeper/     verrous ZooKeeper (3.4)
-│       └── graphe/        maître–ouvrier sur un graphe (5)
+│       └── zookeeper/     verrous ZooKeeper (3.4)
 ├── kubernetes/            déploiement Kubernetes (partie jouée : choix-de-la-partie.yaml)
 ├── documentation/         rapport technique
 ├── pom.xml                projet Maven qui regroupe les trois services
 ├── Dockerfile             construit l'image de chaque service
 ├── docker-compose.yml     tout le dîner dans Docker
-├── lancer.sh, arreter.sh  lancer / arrêter une partie sur la machine
-└── mesurer-graphe.sh      mesures de la partie 5
+└── lancer.sh, arreter.sh  lancer / arrêter une partie sur la machine
 ```
 
 Le code Java des trois services est dans le paquet `fr.cytech.projet.hamtim`.
@@ -82,7 +80,7 @@ Tableau de bord : http://localhost:30080 (ou `kubectl -n diner port-forward svc/
 ## Tests
 
 ```bash
-mvn verify          # 55 tests : unitaires, d'intégration, de concurrence et de panne
+mvn verify          # 47 tests : unitaires, d'intégration, de concurrence et de panne
 ```
 
 | Classe | Ce qui est vérifié |
@@ -95,17 +93,3 @@ mvn verify          # 55 tests : unitaires, d'intégration, de concurrence et de
 | `JetonsIntegrationTest` | 5 applications Spring Boot + Kafka embarqué : demandes simultanées, messages retardés, un philosophe injoignable ; la trace est relue et analysée |
 | `FourchettesZooKeeperTest` | 3.4 avec un vrai serveur ZooKeeper de test : exclusion mutuelle, pas d'interblocage, verrous libérés quand un philosophe tombe |
 | `MoniteurTest`, `MoniteurIntegrationTest` | conflits, historique de Lamport, réception par Kafka et tableau de bord |
-| `GrapheTest`, `MaitreOuvrierTest` | partie 5 : degrés, accessibilité, ouvrier absent ou trop lent |
-
-## Partie 5 : maître–ouvrier (Master–Worker)
-
-N'importe quel philosophe peut jouer le maître ; les autres sont ses ouvriers. Avec un dîner lancé :
-
-```bash
-curl -X POST "localhost:8100/maitre/degres?noeuds=100000&arcs=500000&ouvriers=4"
-curl -X POST "localhost:8100/maitre/accessibilite?noeuds=100000&arcs=200000&source=0&cible=99999"
-./mesurer-graphe.sh  # temps selon le nombre d'ouvriers et la taille du graphe
-```
-
-La réponse contient le résultat, s'il est identique au calcul séquentiel (`correct`), les deux temps et le nombre
-de tâches relancées après la panne ou le retard d'un ouvrier (`relances`).

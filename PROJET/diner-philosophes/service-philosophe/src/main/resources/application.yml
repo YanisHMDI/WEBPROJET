@@ -27,16 +27,11 @@ philo:
   duree-max-ms: 1000
   superviseur: http://localhost:8090
   zookeeper: localhost:2181
-  # adresse de chaque philosophe (protocole à jetons, maître–ouvrier), dans l'ordre des identifiants
+  # adresse de chaque philosophe (protocole à jetons), dans l'ordre des identifiants
   adresses: http://localhost:8100,http://localhost:8101,http://localhost:8102,http://localhost:8103,http://localhost:8104
   reseau:
     # injection de pannes : retard aléatoire (ms) avant chaque message du protocole à jetons
     delai-max-ms: 0
-  graphe:
-    # au-delà de ce délai, le maître considère l'ouvrier en panne et relance sa tâche
-    attente-max-ms: 5000
-    # injection de pannes : cet ouvrier répond avec ce retard (ms)
-    latence-ms: 0
 
 # partie 3.3 : retransmission des messages (TP5)
 resilience4j:
